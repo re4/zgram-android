@@ -3,5 +3,10 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:installLocation="auto">
 
-    <application android:name="org.telegram.messenger.ApplicationLoaderImpl" tools:replace="name"/>
+    <application android:name="org.telegram.messenger.ApplicationLoaderImpl" tools:replace="name">
+        <activity
+            android:name="org.telegram.ui.ZgramSettingsTestActivity"
+            android:exported="false"
+            android:theme="@style/Theme.TMessages" />
+    </application>
 </manifest>

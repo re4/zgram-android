@@ -16,7 +16,7 @@ Zgram for Android is an independent community modification of Telegram for
 Android. It keeps the Telegram protocol and mobile experience while bringing
 the Zgram identity and celestial obsidian-and-gold design to Android.
 
-Based on [Telegram 13.2.2 (7303)](https://github.com/DrKLO/Telegram/commit/21f7d109da6ab3506c9e9577f98c6a38771ab335)
+Based on [Telegram 13.4.4 (7407)](https://github.com/TelegramMessenger/Telegram-Android/commit/7606ec2c479e52973bb7f6bee76ce30dfa925370)
 with the Zgram features below.
 
 Requires Android 6.0 or newer, matching the upstream minimum version.
@@ -27,15 +27,17 @@ Requires Android 6.0 or newer, matching the upstream minimum version.
 - ZGRAM wordmark in onboarding, the chat list, and stories
 - Built-in Zgram dark theme with gold accents and the celestial wing wallpaper
 - Zgram is the first-run theme while existing saved theme choices are preserved
-- Official updates shortcut in Settings linking to [@zgram_io](https://t.me/zgram_io)
-- Power User Center with Telegram-style settings sections, search, and live bookmark, archive, and encrypted-storage totals
-- Searchable command palette for navigation, interface settings, local data, and current-chat actions
+- Zgram updates through [@zgram_io](https://t.me/zgram_io)
+- Power User Center with Telegram settings rows for themes, wallpaper, compact chat lists, message gestures, and local tools
+- Searchable command palette with a Ctrl+K keyboard shortcut and direct access to photos, videos, files, links, music, and voice messages
+- LarpZone time zone selection for timestamps, scheduling, and the UTC offset sent to Telegram
 - Local Bookmarks that keep searchable message snapshots after edits or source deletion
 - Encrypted Local Archive with per-chat opt-in retention, edit history, deletion markers, filters, and JSON/HTML export
 - Expanded Zgram Chat Tools for chat appearance, mute controls, media filters, archive controls, bookmarks, and commands
 - Separate, copyable user ID and photo data-center information in profiles, with a Power User visibility toggle
 - Send a local audio file as a voice message from the Audio attachment picker
 - Direct Block/Unblock and Report actions for regular users in the chat menu, with confirmation before blocking
+- Delete My Messages in the group menu, with confirmation and checks that each deleted message belongs to the signed-in user
 - Automated GitHub Debug APK builds with downloadable artifacts
 - All standard Telegram Android chat, group, channel, call, media, and privacy features
 
@@ -70,6 +72,11 @@ chat does not clear local snapshots; the selected archive retention and
 explicit local-clear actions still apply. Snapshots store text and media
 descriptions, not copies of media files. **Open Original Message** is a
 separate action when the original is still available.
+
+The chat header shows **Local** when archiving is active. Within a chat archive,
+combine text with filters such as `is:deleted`, `has:edits`, `has:media`, or
+`from:name`. Search also includes earlier versions. **Clear All Local Archives**
+clears the current account's local archives and disables their retention rules.
 
 ## Build a Debug APK
 

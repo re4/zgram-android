@@ -79,6 +79,7 @@ import androidx.annotation.RequiresApi;
 import androidx.core.util.Consumer;
 
 import org.telegram.messenger.AccountInstance;
+import org.telegram.messenger.zgram.ZgramTimeZone;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.BuildVars;
@@ -103,7 +104,6 @@ import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.UserObject;
 import org.telegram.messenger.Utilities;
 import org.telegram.messenger.browser.Browser;
-import org.telegram.utils.pip.PipEnvironment;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.SerializedData;
 import org.telegram.tgnet.TLObject;
@@ -157,8 +157,6 @@ import org.telegram.ui.community.cells.CommunityBanGroupConfirmCell;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
-import java.time.ZoneId;
-import java.time.ZoneOffset;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -656,7 +654,7 @@ public class AlertsCreator {
             } else {
                 showSimpleAlert(fragment, LocaleController.getString(R.string.ErrorOccurred));
             }
-        } else if (request instanceof TL_account.updateUsername) {
+        } else if (request instanceof TL_account.updateUsername || request instanceof TLRPC.TL_channels_updateUsername) {
             switch (error.text) {
                 case "USERNAME_INVALID":
                     showSimpleAlert(fragment, LocaleController.getString(R.string.UsernameInvalid));
@@ -1732,7 +1730,7 @@ public class AlertsCreator {
     }
 
     private static void updateDayPicker(NumberPicker dayPicker, NumberPicker monthPicker, NumberPicker yearPicker) {
-        Calendar calendar = Calendar.getInstance();
+        Calendar calendar = ZgramTimeZone.calendar();
         calendar.set(Calendar.MONTH, monthPicker.getValue());
         calendar.set(Calendar.YEAR, yearPicker.getValue());
         dayPicker.setMinValue(1);
@@ -1740,7 +1738,7 @@ public class AlertsCreator {
     }
 
     private static void checkPickerDate(NumberPicker dayPicker, NumberPicker monthPicker, NumberPicker yearPicker) {
-        Calendar calendar = Calendar.getInstance();
+        Calendar calendar = ZgramTimeZone.calendar();
         calendar.setTimeInMillis(System.currentTimeMillis());
 
         int year, month;
@@ -4092,7 +4090,7 @@ public class AlertsCreator {
         monthPicker.setMaxValue(11);
         linearLayout.addView(monthPicker, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 0.3f));
         monthPicker.setFormatter(value -> {
-            Calendar calendar = Calendar.getInstance();
+            Calendar calendar = ZgramTimeZone.calendar();
             calendar.set(Calendar.DAY_OF_MONTH, 1);
             calendar.set(Calendar.MONTH, value);
             return calendar.getDisplayName(Calendar.MONTH, Calendar.SHORT, Locale.getDefault());
@@ -4104,7 +4102,7 @@ public class AlertsCreator {
             }
         });
 
-        Calendar calendar = Calendar.getInstance();
+        Calendar calendar = ZgramTimeZone.calendar();
         calendar.setTimeInMillis(System.currentTimeMillis());
         final int currentYear = calendar.get(Calendar.YEAR);
         yearPicker.setMinValue(currentYear + minYear);
@@ -4154,7 +4152,7 @@ public class AlertsCreator {
         int day = dayPicker.getValue();
         int hour = hourPicker.getValue();
         int minute = minutePicker.getValue();
-        Calendar calendar = Calendar.getInstance();
+        Calendar calendar = ZgramTimeZone.calendar();
 
         long systemTime = System.currentTimeMillis();
         calendar.setTimeInMillis(systemTime);
@@ -4170,8 +4168,8 @@ public class AlertsCreator {
             calendar.set(Calendar.SECOND, 59);
             calendar.set(Calendar.MILLISECOND, 0);
             maxDay = (int) ChronoUnit.DAYS.between(
-                Instant.ofEpochMilli(systemTime).atZone(ZoneId.systemDefault()).toLocalDate(),
-                Instant.ofEpochMilli(calendar.getTimeInMillis()).atZone(ZoneId.systemDefault()).toLocalDate()
+                Instant.ofEpochMilli(systemTime).atZone(ZgramTimeZone.zoneId()).toLocalDate(),
+                Instant.ofEpochMilli(calendar.getTimeInMillis()).atZone(ZgramTimeZone.zoneId()).toLocalDate()
             );
             maxDate = calendar.getTimeInMillis();
         }
@@ -4258,7 +4256,7 @@ public class AlertsCreator {
 
     public static long checkFormattedDateInput(ButtonWithCounterView button, NumberPicker dayPicker, NumberPicker monthPicker, NumberPicker hourPicker, NumberPicker minutePicker ) {
         final long systemTime = System.currentTimeMillis();
-        final Calendar calendar = Calendar.getInstance();
+        final Calendar calendar = ZgramTimeZone.calendar();
         calendar.setTimeInMillis(systemTime);
 
         final int currentYear = calendar.get(Calendar.YEAR);
@@ -4541,7 +4539,7 @@ public class AlertsCreator {
         linearLayout.setWeightSum(1.0f);
         container.addView(linearLayout, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 1f, 0, 0, 12, 0, 12));
 
-        Calendar calendar = Calendar.getInstance();
+        Calendar calendar = ZgramTimeZone.calendar();
 
         TextView buttonTextView = new TextView(context) {
             @Override
@@ -4558,7 +4556,7 @@ public class AlertsCreator {
             if (value == 0) {
                 return LocaleController.getString(R.string.MessageScheduleToday);
             } else {
-                final Calendar c = Calendar.getInstance();
+                final Calendar c = ZgramTimeZone.calendar();
                 final int nowYear = c.get(Calendar.YEAR);
                 c.add(Calendar.DAY_OF_YEAR, value);
                 final long date = c.getTimeInMillis();
@@ -4594,12 +4592,9 @@ public class AlertsCreator {
 
         if (currentDate > 0 && currentDate != 0x7FFFFFFE) {
             currentDate *= 1000;
-            calendar.setTimeInMillis(System.currentTimeMillis());
-            calendar.set(Calendar.MINUTE, 0);
-            calendar.set(Calendar.SECOND, 0);
-            calendar.set(Calendar.MILLISECOND, 0);
-            calendar.set(Calendar.HOUR_OF_DAY, 0);
-            int days = (int) ((currentDate - calendar.getTimeInMillis()) / (24 * 60 * 60 * 1000));
+            int days = (int) ChronoUnit.DAYS.between(
+                    LocalDate.now(ZgramTimeZone.zoneId()),
+                    Instant.ofEpochMilli(currentDate).atZone(ZgramTimeZone.zoneId()).toLocalDate());
             calendar.setTimeInMillis(currentDate);
             if (days >= 0) {
                 minutePicker.setValue(calendar.get(Calendar.MINUTE));
@@ -4906,7 +4901,7 @@ public class AlertsCreator {
         linearLayout.setWeightSum(1.0f);
         container.addView(linearLayout, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 1f, 0, 0, 12, 0, 12));
 
-        Calendar calendar = Calendar.getInstance();
+        Calendar calendar = ZgramTimeZone.calendar();
 
         TextView buttonTextView = new TextView(context) {
             @Override
@@ -4923,7 +4918,7 @@ public class AlertsCreator {
             if (value == 0) {
                 return LocaleController.getString(R.string.MessageScheduleToday);
             } else {
-                Calendar c = Calendar.getInstance();
+                Calendar c = ZgramTimeZone.calendar();
                 int nowYear = c.get(Calendar.YEAR);
                 c.add(Calendar.DAY_OF_YEAR, value);
                 long date = c.getTimeInMillis();
@@ -5077,7 +5072,7 @@ public class AlertsCreator {
         linearLayout.setWeightSum(1.0f);
         container.addView(linearLayout, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 1f, 0, 0, 12, 0, 12));
 
-        Calendar calendar = Calendar.getInstance();
+        Calendar calendar = ZgramTimeZone.calendar();
         int minYear = calendar.get(Calendar.YEAR) - 149;
         calendar.setTimeInMillis(System.currentTimeMillis());
         int thisDay = calendar.get(Calendar.DAY_OF_MONTH);
@@ -5302,7 +5297,7 @@ public class AlertsCreator {
         builder.setApplyBottomPadding(false);
 
         final long currentTime = System.currentTimeMillis();
-        final Calendar calendar = Calendar.getInstance();
+        final Calendar calendar = ZgramTimeZone.calendar();
         calendar.setTimeInMillis(currentTime);
         final int currentYear = calendar.get(Calendar.YEAR);
 
@@ -5517,7 +5512,7 @@ public class AlertsCreator {
         int day = dayPicker.getValue();
         int hour = hourPicker.getValue();
         int minute = minutePicker.getValue();
-        Calendar calendar = Calendar.getInstance();
+        Calendar calendar = ZgramTimeZone.calendar();
 
         long systemTime = System.currentTimeMillis();
         calendar.setTimeInMillis(systemTime);
@@ -5631,7 +5626,7 @@ public class AlertsCreator {
         ThemeBind.textColor(closesInTextView, Theme.key_dialogTextGray2, resourcesProvider);
         closesInTextView.setGravity(Gravity.CENTER);
 
-        Calendar calendar = Calendar.getInstance();
+        Calendar calendar = ZgramTimeZone.calendar();
 
         TextView buttonTextView = new TextView(context) {
             @Override
@@ -5650,7 +5645,7 @@ public class AlertsCreator {
             if (value == 0) {
                 return LocaleController.getString(R.string.MessageScheduleToday);
             } else {
-                Calendar c = Calendar.getInstance();
+                Calendar c = ZgramTimeZone.calendar();
                 int nowYear = c.get(Calendar.YEAR);
                 c.add(Calendar.DAY_OF_YEAR, value);
                 long date = c.getTimeInMillis();
@@ -5825,7 +5820,7 @@ public class AlertsCreator {
         linearLayout.setWeightSum(1.0f);
         container.addView(linearLayout, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 1f, 0, 0, 12, 0, 12));
 
-        Calendar calendar = Calendar.getInstance();
+        Calendar calendar = ZgramTimeZone.calendar();
 
         TextView buttonTextView = new TextView(context) {
             @Override
@@ -5842,7 +5837,7 @@ public class AlertsCreator {
             if (value == 0) {
                 return LocaleController.getString(R.string.MessageScheduleToday);
             } else {
-                Calendar c = Calendar.getInstance();
+                Calendar c = ZgramTimeZone.calendar();
                 int nowYear = c.get(Calendar.YEAR);
                 c.add(Calendar.DAY_OF_YEAR, value);
                 long date = c.getTimeInMillis();
@@ -6403,7 +6398,7 @@ public class AlertsCreator {
     private static void checkCalendarDate(long minDate, NumberPicker dayPicker, NumberPicker monthPicker, NumberPicker yearPicker) {
         int month, year;
 
-        Calendar calendar = Calendar.getInstance();
+        Calendar calendar = ZgramTimeZone.calendar();
         calendar.setTimeInMillis(minDate);
         int minYear = calendar.get(Calendar.YEAR);
         int minMonth = calendar.get(Calendar.MONTH);
@@ -6540,7 +6535,7 @@ public class AlertsCreator {
         });
         monthPicker.setOnValueChangedListener(onValueChangeListener);
 
-        Calendar calendar = Calendar.getInstance();
+        Calendar calendar = ZgramTimeZone.calendar();
         calendar.setTimeInMillis(minDate);
         int minYear = calendar.get(Calendar.YEAR);
         calendar.setTimeInMillis(System.currentTimeMillis());
@@ -7275,60 +7270,6 @@ public class AlertsCreator {
         builder.setMessage(replaceTags(LocaleController.getString(R.string.GigagroupAlertText)));
         builder.setPositiveButton(LocaleController.getString(R.string.GigagroupAlertLearnMore), onProcess);
         builder.setNegativeButton(LocaleController.getString(R.string.Cancel), onCancel);
-        return builder;
-    }
-
-    @RequiresApi(api = Build.VERSION_CODES.LOLLIPOP)
-    public static AlertDialog.Builder createDrawOverlayPermissionDialog(Activity activity, AlertDialog.OnButtonClickListener onCancel) {
-        return createDrawOverlayPermissionDialog(activity, onCancel, false);
-    }
-
-    public static AlertDialog.Builder createDrawOverlayPermissionDialog(Activity activity, AlertDialog.OnButtonClickListener onCancel, boolean allowPictureInPicture) {
-        AlertDialog.Builder builder = new AlertDialog.Builder(activity);
-        String svg = AndroidUtilities.readRes(R.raw.pip_video_request);
-
-        FrameLayout frameLayout = new FrameLayout(activity);
-        frameLayout.setBackground(new GradientDrawable(GradientDrawable.Orientation.BL_TR, new int[]{0xFF22364F, 0xFF22526A}));
-        frameLayout.setClipToOutline(true);
-        frameLayout.setOutlineProvider(new ViewOutlineProvider() {
-            @Override
-            public void getOutline(View view, Outline outline) {
-                outline.setRoundRect(0, 0, view.getMeasuredWidth(), view.getMeasuredHeight() + dp(6), AndroidUtilities.dpf2(6));
-            }
-        });
-
-        float aspectRatio = 472f / 936f;
-        View background = new View(activity);
-        background.setBackground(new BitmapDrawable(SvgHelper.getBitmap(svg, dp(320), dp(320 * aspectRatio), false)));
-        frameLayout.addView(background, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, 0, -1, -1, -1, -1));
-
-        builder.setTopView(frameLayout);
-        builder.setTitle(LocaleController.getString(R.string.PermissionDrawAboveOtherAppsTitle));
-        builder.setMessage(LocaleController.getString(R.string.PermissionDrawAboveOtherApps));
-        builder.setPositiveButton(LocaleController.getString(R.string.Enable), (dialogInterface, i) -> {
-            if (activity != null) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    // no overlay and system PiP denied: the PiP settings are the closer fix
-                    if (allowPictureInPicture && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !PipEnvironment.canDrawOverlays(activity) && !PipEnvironment.canUseSystemPip(activity)) {
-                        try {
-                            activity.startActivity(new Intent("android.settings.PICTURE_IN_PICTURE_SETTINGS", Uri.parse("package:" + activity.getPackageName())));
-                            return;
-                        } catch (Exception e) {
-                            FileLog.e(e);
-                        }
-                    }
-
-                    try {
-                        activity.startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + activity.getPackageName())));
-                    } catch (Exception e) {
-                        FileLog.e(e);
-                    }
-                }
-            }
-        });
-        builder.notDrawBackgroundOnTopView(true);
-        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), onCancel);
-        builder.setTopViewAspectRatio(aspectRatio);
         return builder;
     }
 
@@ -8953,7 +8894,7 @@ public class AlertsCreator {
         container.addView(linearLayout, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 1f, 0, 0, 12, 0, 12));
 
         long currentTime = System.currentTimeMillis();
-        Calendar calendar = Calendar.getInstance();
+        Calendar calendar = ZgramTimeZone.calendar();
         calendar.setTimeInMillis(currentTime);
         int currentYear = calendar.get(Calendar.YEAR);
 
@@ -8975,9 +8916,9 @@ public class AlertsCreator {
             if (value == 0) {
                 return LocaleController.getString(R.string.MessageScheduleToday);
             } else {
-                final LocalDate thisDate = LocalDate.now().plusDays(value);
+                final LocalDate thisDate = LocalDate.now(ZgramTimeZone.zoneId()).plusDays(value);
                 final int year = thisDate.getYear();
-                final long date = thisDate.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli();
+                final long date = thisDate.atStartOfDay(ZgramTimeZone.zoneId()).toInstant().toEpochMilli();
                 if (year == currentYear) {
                     return (
                             LocaleController.getInstance().getFormatterWeek().format(date) +
@@ -9037,7 +8978,7 @@ public class AlertsCreator {
         buttonTextView.setOnClickListener(v -> {
             canceled[0] = false;
             boolean setSeconds = checkScheduleDate(null, null, minDateSeconds, maxDateSeconds, dateFormatterType, dayPicker, hourPicker, minutePicker);
-            final long date = LocalDate.now().plusDays(dayPicker.getValue()).atStartOfDay(ZoneOffset.systemDefault()).toInstant().toEpochMilli();
+            final long date = LocalDate.now(ZgramTimeZone.zoneId()).plusDays(dayPicker.getValue()).atStartOfDay(ZgramTimeZone.zoneId()).toInstant().toEpochMilli();
             calendar.setTimeInMillis(date);
             calendar.set(Calendar.HOUR_OF_DAY, hourPicker.getValue());
             calendar.set(Calendar.MINUTE, minutePicker.getValue());

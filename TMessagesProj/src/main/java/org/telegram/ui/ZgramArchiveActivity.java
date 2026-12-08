@@ -36,6 +36,7 @@ public class ZgramArchiveActivity extends ZgramSearchableActivity {
     private static final int ID_EXPORT_HTML = 4;
     private static final int ID_CLEAR = 5;
     private static final int ID_MESSAGE = 6;
+    private static final int ID_CLEAR_ALL = 7;
 
     private final long dialogId;
 
@@ -58,7 +59,7 @@ public class ZgramArchiveActivity extends ZgramSearchableActivity {
 
     @Override
     protected CharSequence searchHint() {
-        return getString(R.string.ZgramLocalArchiveSearch);
+        return getString(dialogId == 0 ? R.string.ZgramLocalArchiveSearchChats : R.string.ZgramLocalArchiveSearch);
     }
 
     @Override
@@ -88,12 +89,17 @@ public class ZgramArchiveActivity extends ZgramSearchableActivity {
             final String value = LocaleController.formatString(
                     R.string.ZgramLocalArchiveSummary,
                     summary.count,
-                    AndroidUtilities.formatFileSize(summary.approximateBytes));
+                    AndroidUtilities.formatFileSize(summary.approximateBytes))
+                    + " · " + retentionName(summary.retentionDays);
             final UItem item = ZgramDetailCell.Factory.of(ID_DIALOG, R.drawable.msg_archive, name, value);
             item.object = summary;
             items.add(item);
         }
         items.add(UItem.asShadow(getString(R.string.ZgramLocalArchiveEncryptedAbout)));
+        if (TextUtils.isEmpty(query()) && data.hasArchives()) {
+            items.add(UItem.asButton(ID_CLEAR_ALL, R.drawable.msg_clear, getString(R.string.ZgramLocalArchiveClearAll)).red());
+            items.add(UItem.asShadow(null));
+        }
     }
 
     private void fillTimeline(ArrayList<UItem> items) {
@@ -101,7 +107,7 @@ public class ZgramArchiveActivity extends ZgramSearchableActivity {
         final List<ZgramLocalData.Snapshot> snapshots = data.archive(dialogId, query());
         items.add(UItem.asShadow(getString(R.string.ZgramLocalArchiveChatAbout)));
         items.add(UItem.asHeader(getString(R.string.ZgramLocalArchiveControls)));
-        items.add(UItem.asSettingsCell(
+        items.add(UItem.asButton(
                 ID_RETENTION,
                 R.drawable.msg_autodelete,
                 getString(R.string.ZgramLocalArchiveRetention),
@@ -118,7 +124,9 @@ public class ZgramArchiveActivity extends ZgramSearchableActivity {
             for (ZgramLocalData.Snapshot snapshot : snapshots) {
                 final UItem item = ZgramDetailCell.Factory.of(
                         ID_MESSAGE,
-                        snapshot.deletedAt != 0 ? R.drawable.msg_delete : R.drawable.msg_message,
+                        snapshot.deletedAt != 0 ? R.drawable.msg_delete
+                                : snapshot.edited || !snapshot.versions.isEmpty() ? R.drawable.msg_edit
+                                : !TextUtils.isEmpty(snapshot.media) ? R.drawable.msg_media : R.drawable.msg_message,
                         title(snapshot),
                         description(snapshot));
                 item.object = snapshot;
@@ -139,8 +147,8 @@ public class ZgramArchiveActivity extends ZgramSearchableActivity {
             export(false);
         } else if (item.id == ID_EXPORT_HTML) {
             export(true);
-        } else if (item.id == ID_CLEAR) {
-            confirmClear();
+        } else if (item.id == ID_CLEAR || item.id == ID_CLEAR_ALL) {
+            confirmClear(item.id == ID_CLEAR_ALL);
         } else if (item.id == ID_MESSAGE && item.object instanceof ZgramLocalData.Snapshot) {
             final ZgramLocalData.Snapshot snapshot = (ZgramLocalData.Snapshot) item.object;
             presentFragment(new ZgramSnapshotActivity(snapshot));
@@ -172,21 +180,23 @@ public class ZgramArchiveActivity extends ZgramSearchableActivity {
         for (int i = 0; i < values.length; i++) {
             labels[i] = retentionName(values[i]);
         }
-        new AlertDialog.Builder(getContext(), getResourceProvider())
+        showDialog(new AlertDialog.Builder(getContext(), getResourceProvider())
                 .setTitle(getString(R.string.ZgramLocalArchiveRetention))
                 .setItems(labels, (dialog, which) -> {
                     ZgramLocalData.get(currentAccount).setRetention(dialogId, values[which]);
                     listView.adapter.update(true);
                 })
-                .show();
+                .create());
     }
 
-    private void confirmClear() {
+    private void confirmClear(boolean all) {
         new AlertDialog.Builder(getContext(), getResourceProvider())
-                .setTitle(getString(R.string.ZgramLocalArchiveClearChat))
-                .setMessage(getString(R.string.ZgramLocalArchiveClearConfirm))
+                .setTitle(getString(all ? R.string.ZgramLocalArchiveClearAll : R.string.ZgramLocalArchiveClearChat))
+                .setMessage(getString(all ? R.string.ZgramLocalArchiveClearAllConfirm : R.string.ZgramLocalArchiveClearConfirm))
                 .setPositiveButton(getString(R.string.Clear), (dialog, which) -> {
-                    ZgramLocalData.get(currentAccount).clearArchive(dialogId);
+                    ZgramLocalData data = ZgramLocalData.get(currentAccount);
+                    if (all) data.clearAllArchives();
+                    else data.clearArchive(dialogId);
                     listView.adapter.update(true);
                 })
                 .setNegativeButton(getString(R.string.Cancel), null)
@@ -253,13 +263,12 @@ public class ZgramArchiveActivity extends ZgramSearchableActivity {
     private static String description(ZgramLocalData.Snapshot snapshot) {
         final String sender = TextUtils.isEmpty(snapshot.senderName) ? snapshot.peerName : snapshot.senderName;
         final String date = LocaleController.formatDateTime(snapshot.date, false);
-        final String state = snapshot.deletedAt != 0
-                ? LocaleController.getString(R.string.ZgramLocalBookmarksDeleted)
-                : snapshot.edited || !snapshot.versions.isEmpty()
-                ? LocaleController.getString(R.string.ZgramLocalArchiveEdited)
-                : !TextUtils.isEmpty(snapshot.media)
-                ? snapshot.media
-                : "";
-        return sender + " · " + date + (TextUtils.isEmpty(state) ? "" : " · " + state);
+        final StringBuilder value = new StringBuilder();
+        if (!TextUtils.isEmpty(sender)) value.append(sender).append(" · ");
+        value.append(date);
+        if (snapshot.deletedAt != 0) value.append(" · ").append(getString(R.string.ZgramLocalBookmarksDeleted));
+        if (snapshot.edited || !snapshot.versions.isEmpty()) value.append(" · ").append(getString(R.string.ZgramLocalArchiveEdited));
+        if (!TextUtils.isEmpty(snapshot.media)) value.append(" · ").append(snapshot.media);
+        return value.toString();
     }
 }

@@ -11,6 +11,7 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import me.vkryl.android.animator.FactorAnimator;
 import org.telegram.ui.Components.blur3.drawable.BlurredBackgroundDrawable;
+import org.telegram.messenger.zgram.ZgramTimeZone;
 import android.graphics.RectF;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -152,7 +153,7 @@ public class CalendarActivity extends BaseFragment implements NotificationCenter
         this.photosVideosTypeFilter = photosVideosTypeFilter;
 
         if (selectedDate != 0) {
-            Calendar calendar = Calendar.getInstance();
+            Calendar calendar = ZgramTimeZone.calendar();
             calendar.setTimeInMillis(selectedDate * 1000L);
             selectedYear = calendar.get(Calendar.YEAR);
             selectedMonth = calendar.get(Calendar.MONTH);
@@ -375,7 +376,7 @@ public class CalendarActivity extends BaseFragment implements NotificationCenter
 
         fragmentView = contentView;
 
-        Calendar calendar = Calendar.getInstance();
+        Calendar calendar = ZgramTimeZone.calendar();
         startFromYear = calendar.get(Calendar.YEAR);
         startFromMonth = calendar.get(Calendar.MONTH);
 
@@ -596,7 +597,7 @@ public class CalendarActivity extends BaseFragment implements NotificationCenter
         }
         req.offset_id = lastId;
 
-        Calendar calendar = Calendar.getInstance();
+        Calendar calendar = ZgramTimeZone.calendar();
         listView.setItemAnimator(null);
         getConnectionsManager().sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
             if (error == null) {
@@ -703,7 +704,7 @@ public class CalendarActivity extends BaseFragment implements NotificationCenter
     private void updateFromStoriesList() {
         loading = storiesList.isLoading();
 
-        Calendar calendar = Calendar.getInstance();
+        Calendar calendar = ZgramTimeZone.calendar();
         messagesByYearMounth.clear();
         minDate = Integer.MAX_VALUE;
         for (int i = 0; i < storiesList.messageObjects.size(); ++i) {
@@ -1289,7 +1290,7 @@ public class CalendarActivity extends BaseFragment implements NotificationCenter
             YearMonth yearMonthObject = YearMonth.of(year, monthInYear + 1);
             daysInMonth = yearMonthObject.lengthOfMonth();
 
-            Calendar calendar = Calendar.getInstance();
+            Calendar calendar = ZgramTimeZone.calendar();
             calendar.set(year, monthInYear, 0);
             startDayOfWeek = (calendar.get(Calendar.DAY_OF_WEEK) + 6) % 7;
             startMonthTime = (int) (calendar.getTimeInMillis() / 1000L);

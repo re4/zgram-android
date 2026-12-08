@@ -37,6 +37,7 @@ import androidx.annotation.RequiresApi;
 import androidx.annotation.StringRes;
 
 import org.telegram.utils.localization.Localization;
+import org.telegram.messenger.zgram.ZgramTimeZone;
 import org.telegram.localization.LocalizationUtils;
 import org.telegram.messenger.time.FastDateFormat;
 import org.telegram.tgnet.Vector;
@@ -64,8 +65,8 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Locale;
-import java.util.Objects;
 import java.util.TimeZone;
+import java.util.Objects;
 
 public class LocaleController {
 
@@ -431,7 +432,7 @@ public class LocaleController {
         @Override
         public void onReceive(Context context, Intent intent) {
             ApplicationLoader.applicationHandler.post(() -> {
-                if (!getFormatterDayMonth().getTimeZone().equals(TimeZone.getDefault())) {
+                if (!getFormatterDayMonth().getTimeZone().equals(ZgramTimeZone.get())) {
                     LocaleController.getInstance().recreateFormatters();
                 }
             });
@@ -919,7 +920,7 @@ public class LocaleController {
 
     public void checkForcePatchLangpack(int currentAccount, Runnable ifDone) {
         String lng = LocaleController.getCurrentLanguageName();
-        boolean shouldPatch = MessagesController.getInstance(currentAccount).checkResetLangpack > 0 && !MessagesController.getGlobalMainSettings().getBoolean("langpack_patched" + lng, false) && !patching;
+        boolean shouldPatch = MessagesController.getInstance(currentAccount).config.checkResetLangpack.get() > 0 && !MessagesController.getGlobalMainSettings().getBoolean("langpack_patched" + lng, false) && !patching;
         if (shouldPatch) {
             patching = true;
             reloadCurrentRemoteLocale(currentAccount, null, true, () -> AndroidUtilities.runOnUIThread(() -> {
@@ -2114,7 +2115,7 @@ public class LocaleController {
 
     public static String formatDateChat(long date, boolean checkYear) {
         try {
-            Calendar calendar = Calendar.getInstance();
+            Calendar calendar = ZgramTimeZone.calendar();
             calendar.setTimeInMillis(System.currentTimeMillis());
             int currentYear = calendar.get(Calendar.YEAR);
             date *= 1000;
@@ -2135,7 +2136,7 @@ public class LocaleController {
     }
     public static String formatSmallDateChat(long date, boolean full) {
         try {
-            Calendar calendar = Calendar.getInstance();
+            Calendar calendar = ZgramTimeZone.calendar();
             calendar.setTimeInMillis(System.currentTimeMillis());
             int currentYear = calendar.get(Calendar.YEAR);
             date *= 1000;
@@ -2157,7 +2158,7 @@ public class LocaleController {
     public static String formatDate(long date, boolean withToday) {
         try {
             date *= 1000;
-            Calendar rightNow = Calendar.getInstance();
+            Calendar rightNow = ZgramTimeZone.calendar();
             int day = rightNow.get(Calendar.DAY_OF_YEAR);
             int year = rightNow.get(Calendar.YEAR);
             rightNow.setTimeInMillis(date);
@@ -2185,7 +2186,7 @@ public class LocaleController {
     public static String formatDateAudio(long date, boolean shortFormat) {
         try {
             date *= 1000;
-            Calendar rightNow = Calendar.getInstance();
+            Calendar rightNow = ZgramTimeZone.calendar();
             int day = rightNow.get(Calendar.DAY_OF_YEAR);
             int year = rightNow.get(Calendar.YEAR);
             rightNow.setTimeInMillis(date);
@@ -2214,7 +2215,7 @@ public class LocaleController {
     public static String formatSeenDate(long date) {
         try {
             date *= 1000;
-            Calendar rightNow = Calendar.getInstance();
+            Calendar rightNow = ZgramTimeZone.calendar();
             int day = rightNow.get(Calendar.DAY_OF_YEAR);
             int year = rightNow.get(Calendar.YEAR);
             rightNow.setTimeInMillis(date);
@@ -2239,7 +2240,7 @@ public class LocaleController {
     public static String formatPmSeenDate(long date) {
         try {
             date *= 1000;
-            Calendar rightNow = Calendar.getInstance();
+            Calendar rightNow = ZgramTimeZone.calendar();
             int day = rightNow.get(Calendar.DAY_OF_YEAR);
             int year = rightNow.get(Calendar.YEAR);
             rightNow.setTimeInMillis(date);
@@ -2264,7 +2265,7 @@ public class LocaleController {
     public static String formatTodoCompletedDate(long date) {
         try {
             date *= 1000;
-            Calendar rightNow = Calendar.getInstance();
+            Calendar rightNow = ZgramTimeZone.calendar();
             int day = rightNow.get(Calendar.DAY_OF_YEAR);
             int year = rightNow.get(Calendar.YEAR);
             rightNow.setTimeInMillis(date);
@@ -2290,7 +2291,7 @@ public class LocaleController {
     public static String formatPmSentDate(long date) {
         try {
             date *= 1000;
-            Calendar rightNow = Calendar.getInstance();
+            Calendar rightNow = ZgramTimeZone.calendar();
             int day = rightNow.get(Calendar.DAY_OF_YEAR);
             int year = rightNow.get(Calendar.YEAR);
             rightNow.setTimeInMillis(date);
@@ -2315,7 +2316,7 @@ public class LocaleController {
     public static String formatPmEditedDate(long date) {
         try {
             date *= 1000;
-            Calendar rightNow = Calendar.getInstance();
+            Calendar rightNow = ZgramTimeZone.calendar();
             int day = rightNow.get(Calendar.DAY_OF_YEAR);
             int year = rightNow.get(Calendar.YEAR);
             rightNow.setTimeInMillis(date);
@@ -2340,7 +2341,7 @@ public class LocaleController {
     public static String formatPmFwdDate(long date) {
         try {
             date *= 1000;
-            Calendar rightNow = Calendar.getInstance();
+            Calendar rightNow = ZgramTimeZone.calendar();
             int day = rightNow.get(Calendar.DAY_OF_YEAR);
             int year = rightNow.get(Calendar.YEAR);
             rightNow.setTimeInMillis(date);
@@ -2384,7 +2385,7 @@ public class LocaleController {
     public static String formatShortDate(long date) {
         try {
             date *= 1000;
-            Calendar rightNow = Calendar.getInstance();
+            Calendar rightNow = ZgramTimeZone.calendar();
             int day = rightNow.get(Calendar.DAY_OF_YEAR);
             int year = rightNow.get(Calendar.YEAR);
             long timeInMillis = rightNow.getTimeInMillis();
@@ -2420,7 +2421,7 @@ public class LocaleController {
     public static String formatStoryDate(long date) {
         try {
             date *= 1000;
-            Calendar rightNow = Calendar.getInstance();
+            Calendar rightNow = ZgramTimeZone.calendar();
             int day = rightNow.get(Calendar.DAY_OF_YEAR);
             int year = rightNow.get(Calendar.YEAR);
             long timeInMillis = rightNow.getTimeInMillis();
@@ -2498,7 +2499,7 @@ public class LocaleController {
     public static String formatDateCallLog(long date) {
         try {
             date *= 1000;
-            Calendar rightNow = Calendar.getInstance();
+            Calendar rightNow = ZgramTimeZone.calendar();
             int day = rightNow.get(Calendar.DAY_OF_YEAR);
             int year = rightNow.get(Calendar.YEAR);
             rightNow.setTimeInMillis(date);
@@ -2523,7 +2524,7 @@ public class LocaleController {
     public static String formatStatusExpireDateTime(long date) {
         try {
             date *= 1000;
-            Calendar rightNow = Calendar.getInstance();
+            Calendar rightNow = ZgramTimeZone.calendar();
             int day = rightNow.get(Calendar.DAY_OF_YEAR);
             int year = rightNow.get(Calendar.YEAR);
             rightNow.setTimeInMillis(date);
@@ -2546,7 +2547,7 @@ public class LocaleController {
     public static String formatDateTime(long date, boolean useToday) {
         try {
             date *= 1000;
-            Calendar rightNow = Calendar.getInstance();
+            Calendar rightNow = ZgramTimeZone.calendar();
             int day = rightNow.get(Calendar.DAY_OF_YEAR);
             int year = rightNow.get(Calendar.YEAR);
             rightNow.setTimeInMillis(date);
@@ -2585,7 +2586,7 @@ public class LocaleController {
     public static String formatLocationUpdateDate(long date) {
         try {
             date *= 1000;
-            Calendar rightNow = Calendar.getInstance();
+            Calendar rightNow = ZgramTimeZone.calendar();
             int day = rightNow.get(Calendar.DAY_OF_YEAR);
             int year = rightNow.get(Calendar.YEAR);
             rightNow.setTimeInMillis(date);
@@ -2634,7 +2635,7 @@ public class LocaleController {
     public static String formatDateOnline(long date, boolean[] madeShorter) {
         try {
             date *= 1000;
-            Calendar rightNow = Calendar.getInstance();
+            Calendar rightNow = ZgramTimeZone.calendar();
             int day = rightNow.get(Calendar.DAY_OF_YEAR);
             int year = rightNow.get(Calendar.YEAR);
             int hour = rightNow.get(Calendar.HOUR_OF_DAY);
@@ -2682,10 +2683,10 @@ public class LocaleController {
         }
         FastDateFormat formatter;
         try {
-            formatter = FastDateFormat.getInstance(format, locale);
+            formatter = FastDateFormat.getInstance(format, ZgramTimeZone.get(), locale);
         } catch (Exception e) {
             format = defaultFormat;
-            formatter = FastDateFormat.getInstance(format, locale);
+            formatter = FastDateFormat.getInstance(format, ZgramTimeZone.get(), locale);
         }
         return formatter;
     }
@@ -2740,7 +2741,7 @@ public class LocaleController {
     }
 
     public static String formatStartsTime(long date, int type, boolean needToday) {
-        Calendar calendar = Calendar.getInstance();
+        Calendar calendar = ZgramTimeZone.calendar();
         calendar.setTimeInMillis(System.currentTimeMillis());
         int currentYear = calendar.get(Calendar.YEAR);
         int currentDay = calendar.get(Calendar.DAY_OF_YEAR);
@@ -2778,7 +2779,7 @@ public class LocaleController {
     public static String formatYearMonthDay(long date, boolean alwaysShowYear) {
         try {
             date *= 1000;
-            Calendar rightNow = Calendar.getInstance();
+            Calendar rightNow = ZgramTimeZone.calendar();
             int year = rightNow.get(Calendar.YEAR);
             rightNow.setTimeInMillis(date);
             int dateYear = rightNow.get(Calendar.YEAR);
@@ -2813,7 +2814,7 @@ public class LocaleController {
     public static String formatYearMont(long date, boolean alwaysShowYear) {
         try {
             date *= 1000;
-            Calendar rightNow = Calendar.getInstance();
+            Calendar rightNow = ZgramTimeZone.calendar();
             int year = rightNow.get(Calendar.YEAR);
             rightNow.setTimeInMillis(date);
             int dateYear = rightNow.get(Calendar.YEAR);
@@ -2847,7 +2848,7 @@ public class LocaleController {
     public static String formatDateForBan(long date) {
         try {
             date *= 1000;
-            Calendar rightNow = Calendar.getInstance();
+            Calendar rightNow = ZgramTimeZone.calendar();
             int year = rightNow.get(Calendar.YEAR);
             rightNow.setTimeInMillis(date);
             int dateYear = rightNow.get(Calendar.YEAR);
@@ -2869,7 +2870,7 @@ public class LocaleController {
             if (Math.abs(System.currentTimeMillis() - date) >= 31536000000L) {
                 return getInstance().getFormatterYear().format(new Date(date));
             } else {
-                Calendar rightNow = Calendar.getInstance();
+                Calendar rightNow = ZgramTimeZone.calendar();
                 int day = rightNow.get(Calendar.DAY_OF_YEAR);
                 rightNow.setTimeInMillis(date);
                 int dateDay = rightNow.get(Calendar.DAY_OF_YEAR);
@@ -4506,7 +4507,7 @@ public class LocaleController {
 
     // patch to force reinstalling of langpack in case some strings are missing after 9.0
     private boolean shouldReinstallLangpack(String lng) {
-        int mustBeCount = MessagesController.getInstance(UserConfig.selectedAccount).checkResetLangpack;
+        int mustBeCount = MessagesController.getInstance(UserConfig.selectedAccount).config.checkResetLangpack.get();
         if (mustBeCount <= 0) {
             return false;
         }
@@ -4684,7 +4685,7 @@ public class LocaleController {
         }
 
         if (forceFull) {
-            final Calendar calendar = Calendar.getInstance();
+            final Calendar calendar = ZgramTimeZone.calendar();
             calendar.setTimeInMillis(whenMillis);
             final boolean hasSeconds = calendar.get(Calendar.SECOND) != 0;
 

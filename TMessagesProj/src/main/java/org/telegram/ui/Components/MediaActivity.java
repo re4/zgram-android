@@ -195,7 +195,9 @@ public class MediaActivity extends BaseFragment implements SharedMediaLayout.Sha
         };
         fragmentView = frameLayout;
 
-        if (type == TYPE_MEDIA && dialogId == getUserConfig().getClientUserId() && topicId == 0 && !getMessagesController().getSavedMessagesController().unsupported && getMessagesController().getSavedMessagesController().hasDialogs()) {
+        if (type == TYPE_MEDIA && !getArguments().containsKey("start_media_filter")
+                && dialogId == getUserConfig().getClientUserId() && topicId == 0
+                && !getMessagesController().getSavedMessagesController().unsupported && getMessagesController().getSavedMessagesController().hasDialogs()) {
             initialTab = SharedMediaLayout.TAB_SAVED_DIALOGS;
         }
         final BaseFragmentSimpleGlass glass = getBaseSimpleGlass();
@@ -204,6 +206,10 @@ public class MediaActivity extends BaseFragment implements SharedMediaLayout.Sha
         sharedMediaLayout.scrollSlidingTextTabStrip.setOpen(true);
         sharedMediaLayout.setPinnedToTop(true);
         frameLayout.addView(sharedMediaLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        if (initialTab == SharedMediaLayout.TAB_PHOTOVIDEO) {
+            int mediaFilter = getArguments().getInt("start_media_filter", SharedMediaLayout.FILTER_PHOTOS_AND_VIDEOS);
+            sharedMediaLayout.setInitialPhotosVideosFilter(mediaFilter);
+        }
 
         if (isStoriesType()) {
             createStoriesOptions(context);

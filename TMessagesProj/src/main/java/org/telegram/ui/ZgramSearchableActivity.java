@@ -17,7 +17,7 @@ abstract class ZgramSearchableActivity extends ZgramSettingsActivity {
     @Override
     public View createView(Context context) {
         final View result = super.createView(context);
-        final ActionBarMenuItem search = simpleActionBar.getMenu()
+        final ActionBarMenuItem search = simpleActionBar.createMenu()
                 .addItem(1, R.drawable.outline_header_search, getResourceProvider())
                 .setIsSearchField(true)
                 .setActionBarMenuItemSearchListener(new ActionBarMenuItem.ActionBarMenuItemSearchListener() {

@@ -3,9 +3,13 @@ package org.telegram.ui;
 import static org.junit.Assert.*;
 
 import android.content.Context;
+import android.app.Instrumentation;
+import android.content.Intent;
+import android.os.SystemClock;
 import android.util.SparseIntArray;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.MotionEvent;
 import android.widget.TextView;
 
 import androidx.core.graphics.ColorUtils;
@@ -16,8 +20,11 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
+import org.telegram.messenger.LocaleController;
+import org.telegram.messenger.R;
 import org.telegram.messenger.zgram.ZgramLocalData;
 import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.ActionBar.INavigationLayout;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.ZgramDetailCell;
 import org.telegram.ui.Components.UItem;
@@ -41,7 +48,7 @@ public class ZgramPowerUserTest {
             }) {
                 int rows = 0;
                 for (UItem item : items) {
-                    if (item.id < 1 || item.id > 8) {
+                    if (item.id == 0 || UItem.findFactory(item.viewType) == null) {
                         continue;
                     }
                     UItem.UItemFactory<?> factory = UItem.findFactory(item.viewType);
@@ -60,10 +67,76 @@ public class ZgramPowerUserTest {
                                     palette.getColor(Theme.key_windowBackgroundWhite)) >= 4.5);
                     rows++;
                 }
-                assertEquals(8, rows);
+                assertEquals(11, rows);
             }
             screen.onFragmentDestroy();
         });
+    }
+
+    @Test
+    public void powerUserRowsAndArchiveRetentionRespondToTouches() throws Exception {
+        Instrumentation instrumentation = InstrumentationRegistry.getInstrumentation();
+        Intent intent = new Intent(instrumentation.getTargetContext(), ZgramSettingsTestActivity.class);
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        ZgramSettingsTestActivity host = (ZgramSettingsTestActivity) instrumentation.startActivitySync(intent);
+        try {
+            INavigationLayout navigation = host.navigation;
+            ZgramPowerUserActivity screen = (ZgramPowerUserActivity) navigation.getLastFragment();
+            tapRow(instrumentation, screen, LocaleController.getString(R.string.ZgramCommandPaletteTitle));
+            instrumentation.runOnMainSync(() -> assertTrue(navigation.getLastFragment() instanceof ZgramCommandPaletteActivity));
+
+            ZgramArchiveActivity archive = new ZgramArchiveActivity(880991);
+            instrumentation.runOnMainSync(() -> assertTrue(navigation.presentFragment(
+                    new INavigationLayout.NavigationParams(archive).setNoAnimation(true).setCheckPresentFromDelegate(false))));
+            tapRow(instrumentation, archive, LocaleController.getString(R.string.ZgramLocalArchiveRetention));
+            instrumentation.runOnMainSync(() -> {
+                assertNotNull("Tapping retention must open the picker", archive.getVisibleDialog());
+                assertTrue(archive.getVisibleDialog().isShowing());
+                archive.getVisibleDialog().dismiss();
+            });
+        } finally {
+            instrumentation.runOnMainSync(host::finish);
+        }
+    }
+
+    private static void tapRow(Instrumentation instrumentation, ZgramSettingsActivity screen, String title) {
+        instrumentation.waitForIdleSync();
+        int[] position = {-1};
+        instrumentation.runOnMainSync(() -> {
+            for (int i = 0; i < screen.listView.adapter.getItemCount(); i++) {
+                UItem item = screen.listView.adapter.getItem(i);
+                if (item.text != null && title.contentEquals(item.text)) {
+                    position[0] = i;
+                    break;
+                }
+            }
+            assertTrue("Missing row " + title, position[0] >= 0);
+            screen.listView.layoutManager.scrollToPositionWithOffset(position[0], AndroidUtilities.dp(84));
+        });
+        instrumentation.waitForIdleSync();
+        int[] screenPoint = new int[2];
+        instrumentation.runOnMainSync(() -> {
+            View row = screen.listView.layoutManager.findViewByPosition(position[0]);
+            assertNotNull("Row was not laid out " + title, row);
+            assertTrue("Row was disabled " + title, row.isEnabled());
+            row.getLocationOnScreen(screenPoint);
+            screenPoint[0] += row.getWidth() / 2;
+            screenPoint[1] += row.getHeight() / 2;
+        });
+        long time = SystemClock.uptimeMillis();
+        MotionEvent down = MotionEvent.obtain(time, time, MotionEvent.ACTION_DOWN, screenPoint[0], screenPoint[1], 0);
+        MotionEvent up = MotionEvent.obtain(time, time + 30, MotionEvent.ACTION_UP, screenPoint[0], screenPoint[1], 0);
+        try {
+            instrumentation.sendPointerSync(down);
+            instrumentation.sendPointerSync(up);
+        } finally {
+            down.recycle();
+            up.recycle();
+        }
+        instrumentation.waitForIdleSync();
+        // The recycler dispatches taps after its pressed-state animation.
+        SystemClock.sleep(450);
+        instrumentation.waitForIdleSync();
     }
 
     @Test

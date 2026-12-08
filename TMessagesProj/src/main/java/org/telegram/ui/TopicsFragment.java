@@ -199,6 +199,7 @@ public class TopicsFragment extends BaseFragment implements NotificationCenter.N
     private static final int close_topic_id = 9;
     private static final int restart_topic_id = 10;
     private static final int delete_chat_id = 11;
+    private static final int zgram_delete_my_messages_id = 1001;
     private static final int hide_id = 12;
     private static final int show_id = 13;
     private static final int boost_group_id = 14;
@@ -217,6 +218,7 @@ public class TopicsFragment extends BaseFragment implements NotificationCenter.N
     private ActionBarMenuSubItem createTopicSubmenu;
     private ActionBarMenuSubItem addMemberSubMenu;
     private ActionBarMenuSubItem deleteChatSubmenu;
+    private ActionBarMenuSubItem zgramDeleteMyMessagesSubmenu;
     private ActionBarMenuSubItem boostGroupSubmenu;
     private ActionBarMenuSubItem reportSubmenu;
     private boolean bottomPannelVisible = true;
@@ -722,6 +724,10 @@ public class TopicsFragment extends BaseFragment implements NotificationCenter.N
                             fragment.showKeyboard();
                         }, 200);
                         break;
+                    case zgram_delete_my_messages_id:
+                        ZgramGroupActions.confirmDeleteMyMessages(TopicsFragment.this,
+                                getMessagesController().getChat(chatId), TopicsFragment.this.chatFull);
+                        break;
                     case delete_chat_id:
                         TLRPC.Chat chatLocal = getMessagesController().getChat(chatId);
                         AlertsCreator.createClearOrDeleteDialogAlert(TopicsFragment.this, false, chatLocal, null, false, true, false, false, (param) -> {
@@ -874,6 +880,10 @@ public class TopicsFragment extends BaseFragment implements NotificationCenter.N
         createTopicSubmenu = other.addSubItem(create_topic_id, R.drawable.msg_topic_create, getString(R.string.CreateTopic));
         reportSubmenu = other.addSubItem(report, R.drawable.msg_report, getString(R.string.ReportChat));
         deleteChatSubmenu = other.addSubItem(delete_chat_id, R.drawable.msg_leave, getString(R.string.LeaveMegaMenu), themeDelegate);
+        zgramDeleteMyMessagesSubmenu = other.addSubItem(zgram_delete_my_messages_id, R.drawable.msg_delete,
+                getString(R.string.ZgramDeleteMyMessages), themeDelegate);
+        zgramDeleteMyMessagesSubmenu.setColors(getThemedColor(Theme.key_text_RedRegular), getThemedColor(Theme.key_text_RedRegular));
+        zgramDeleteMyMessagesSubmenu.setVisibility(ZgramGroupActions.canDeleteMyMessages(currentAccount, getCurrentChat()) ? View.VISIBLE : View.GONE);
 
         avatarContainer = new ChatAvatarContainer(context, this, false, resourceProvider);
         avatarContainer.getAvatarImageView().setRoundRadius(AndroidUtilities.dp(16));
@@ -2651,6 +2661,7 @@ public class TopicsFragment extends BaseFragment implements NotificationCenter.N
         addMemberSubMenu.setVisibility(ChatObject.canAddUsers(chatLocal) ? View.VISIBLE : View.GONE);
         boostGroupSubmenu.setVisibility(ChatObject.isBoostSupported(chatLocal) && (getUserConfig().isPremium() || ChatObject.isBoosted(chatFull) || ChatObject.hasAdminRights(chatLocal)) ? View.VISIBLE : View.GONE);
         deleteChatSubmenu.setVisibility(chatLocal != null && !chatLocal.creator && !ChatObject.isNotInChat(chatLocal) ? View.VISIBLE : View.GONE);
+        zgramDeleteMyMessagesSubmenu.setVisibility(ZgramGroupActions.canDeleteMyMessages(currentAccount, chatLocal) ? View.VISIBLE : View.GONE);
         reportSubmenu.setVisibility(chatLocal != null && !chatLocal.creator && !ChatObject.hasAdminRights(chatLocal) ? View.VISIBLE : View.GONE);
         updateCreateTopicButton(true);
         groupCall = getMessagesController().getGroupCall(chatId, true);
@@ -2696,9 +2707,12 @@ public class TopicsFragment extends BaseFragment implements NotificationCenter.N
 
     private static HashSet<Long> settingsPreloaded = new HashSet<>();
 
+    private boolean retainedReadDialog;
+
     @Override
     public boolean onFragmentCreate() {
         getMessagesController().loadFullChat(chatId, 0, true);
+        retainedReadDialog = getMessagesController().retainReadDialog(-chatId);
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.storiesUpdated);
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.chatWasBoostedByUser);
         NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.chatInfoDidLoad);
@@ -2750,6 +2764,10 @@ public class TopicsFragment extends BaseFragment implements NotificationCenter.N
             getMessagesController().startShortPoll(chatLocal, classGuid, true);
         }
         super.onFragmentDestroy();
+        if (retainedReadDialog) {
+            retainedReadDialog = false;
+            getMessagesController().releaseReadDialog(-chatId);
+        }
 
         if (parentDialogsActivity != null && parentDialogsActivity.rightSlidingDialogContainer != null) {
             parentDialogsActivity.getActionBar().setSearchAvatarImageView(null);

@@ -330,6 +330,11 @@ public final class ZgramLocalData {
         return archive.size();
     }
 
+    public synchronized boolean hasArchives() {
+        ensureLoadedLocked();
+        return !archive.isEmpty() || !retention.isEmpty();
+    }
+
     public synchronized void clearArchive(long dialogId) {
         ensureLoadedLocked();
         boolean changed = false;
@@ -879,20 +884,40 @@ public final class ZgramLocalData {
             if (TextUtils.isEmpty(query)) {
                 return true;
             }
-            final String normalized = query.trim().toLowerCase(Locale.ROOT);
-            if (normalized.equals("is:deleted")) {
-                return deletedAt != 0;
-            } else if (normalized.equals("is:edited") || normalized.equals("has:edits")) {
-                return edited || !versions.isEmpty();
-            } else if (normalized.equals("has:media")) {
-                return !TextUtils.isEmpty(media);
-            } else if (normalized.startsWith("from:")) {
-                return lower(senderName).contains(normalized.substring(5).trim());
+            for (String token : query.trim().toLowerCase(Locale.ROOT).split("\\s+")) {
+                if (!matchesToken(token)) return false;
             }
-            return lower(peerName).contains(normalized)
-                    || lower(senderName).contains(normalized)
-                    || lower(text).contains(normalized)
-                    || lower(media).contains(normalized);
+            return true;
+        }
+
+        private boolean matchesToken(String token) {
+            switch (token) {
+                case "":
+                case "is:message":
+                    return true;
+                case "is:deleted":
+                    return deletedAt != 0;
+                case "is:edited":
+                case "has:edits":
+                    return edited || !versions.isEmpty();
+                case "has:media":
+                    if (!TextUtils.isEmpty(media)) return true;
+                    for (Version version : versions) {
+                        if (!TextUtils.isEmpty(version.media)) return true;
+                    }
+                    return false;
+                default:
+                    if (token.startsWith("from:")) return lower(senderName).contains(token.substring(5));
+                    if (lower(peerName).contains(token) || lower(senderName).contains(token)
+                            || lower(text).contains(token) || lower(media).contains(token)
+                            || Integer.toString(messageId).contains(token)) {
+                        return true;
+                    }
+                    for (Version version : versions) {
+                        if (lower(version.text).contains(token) || lower(version.media).contains(token)) return true;
+                    }
+                    return false;
+            }
         }
 
         private boolean updateFrom(Snapshot source) {

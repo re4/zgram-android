@@ -142,6 +142,25 @@ public class ZgramLocalDataTest {
         assertEquals(0, store.bookmarkCount());
     }
 
+    @Test
+    public void archiveFiltersFindEarlierVersionsAndClearingKeepsBookmarks() throws Exception {
+        store.setRetention(880001, ZgramLocalData.RETENTION_FOREVER);
+        MessageObject first = message(880001, 21, "Earlier invoice", false);
+        store.capture(first);
+        assertTrue(store.toggleBookmark(first));
+        store.capture(message(880001, 21, "New wording", true));
+        store.capture(message(880001, 22, "Earlier invoice", false));
+        store.markHistoryDeleted(880001, 21);
+        assertEquals(1, store.archive(880001, "is:message is:deleted has:edits earlier invoice").size());
+        assertTrue(store.archive(880001, "is:deleted has:media earlier").isEmpty());
+        store.clearAllArchives();
+        awaitWrites();
+        store = reload();
+        assertFalse(store.hasArchives());
+        assertEquals(ZgramLocalData.RETENTION_OFF, store.getRetention(880001));
+        assertEquals("New wording", store.bookmarks(null).get(0).text);
+    }
+
     private ZgramLocalData reload() throws Exception {
         Constructor<ZgramLocalData> constructor = ZgramLocalData.class.getDeclaredConstructor(int.class, long.class);
         constructor.setAccessible(true);

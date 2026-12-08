@@ -36,9 +36,15 @@ public class ZgramCommandPaletteActivity extends ZgramSearchableActivity {
     private static final int CHAT_VOICE = 14;
     private static final int CHAT_ARCHIVE = 15;
     private static final int CHAT_MUTE = 16;
+    private static final int TIME_ZONE = 17;
+    private static final int WALLPAPER = 18;
+    private static final int CHAT_VIDEOS = 19;
+    private static final int CHAT_MUSIC = 20;
+    private static final int TELEGRAM_SEARCH = 21;
 
     private final long dialogId;
     private final ChatActivity source;
+    private boolean searchOnOpen;
 
     public ZgramCommandPaletteActivity() {
         this(0L, null);
@@ -47,6 +53,20 @@ public class ZgramCommandPaletteActivity extends ZgramSearchableActivity {
     public ZgramCommandPaletteActivity(long dialogId, ChatActivity source) {
         this.dialogId = dialogId;
         this.source = source;
+    }
+
+    ZgramCommandPaletteActivity searchOnOpen() {
+        searchOnOpen = true;
+        return this;
+    }
+
+    @Override
+    public void onBecomeFullyVisible() {
+        super.onBecomeFullyVisible();
+        if (searchOnOpen && simpleActionBar != null) {
+            searchOnOpen = false;
+            simpleActionBar.openSearchField(true, true);
+        }
     }
 
     @Override
@@ -63,13 +83,16 @@ public class ZgramCommandPaletteActivity extends ZgramSearchableActivity {
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
         items.add(UItem.asShadow(getString(R.string.ZgramCommandPaletteAbout)));
         addGroup(items, getString(R.string.ZgramCommandPaletteNavigation), new Command[] {
+                command(TELEGRAM_SEARCH, R.drawable.msg_search, R.string.Search, R.string.ZgramCommandTelegramSearch),
                 command(SAVED_MESSAGES, R.drawable.msg_saved, R.string.SavedMessages, R.string.ZgramCommandSavedMessages),
                 command(CONTACTS, R.drawable.msg_contacts, R.string.Contacts, R.string.ZgramCommandContacts),
                 command(SETTINGS, R.drawable.msg_settings, R.string.Settings, R.string.ZgramCommandSettings)
         });
         addGroup(items, getString(R.string.ZgramCommandPaletteInterface), new Command[] {
                 command(THEME, R.drawable.msg_theme, R.string.Theme, R.string.ZgramAppearanceAbout),
-                command(FOLDERS, R.drawable.settings_folders, R.string.Filters, R.string.ZgramFoldersAbout)
+                command(WALLPAPER, R.drawable.msg_background, R.string.ChatBackground, R.string.ZgramWallpaperAbout),
+                command(FOLDERS, R.drawable.settings_folders, R.string.SettingsFolders, R.string.ZgramFoldersAbout),
+                command(TIME_ZONE, R.drawable.msg_autodelete, R.string.ZgramLarpZone, R.string.ZgramLarpZoneSearch)
         });
         addGroup(items, getString(R.string.ZgramCommandPaletteLocalData), new Command[] {
                 command(BOOKMARKS, R.drawable.msg_fave, R.string.ZgramLocalBookmarksTitle, R.string.ZgramLocalBookmarksShortAbout),
@@ -80,10 +103,12 @@ public class ZgramCommandPaletteActivity extends ZgramSearchableActivity {
             addGroup(items, getString(R.string.ZgramCommandPaletteCurrentChat), new Command[] {
                     command(CHAT_SEARCH, R.drawable.msg_search, R.string.Search, R.string.ZgramCommandChatSearch),
                     command(CHAT_APPEARANCE, R.drawable.msg_theme, R.string.ZgramChatAppearance, R.string.ZgramCommandChatAppearance),
-                    command(CHAT_PHOTOS, R.drawable.msg_media, R.string.SharedMediaTab2, R.string.ZgramCommandChatPhotos),
+                    command(CHAT_PHOTOS, R.drawable.msg_media, R.string.ZgramMediaPhotos, R.string.ZgramCommandChatPhotos),
+                    command(CHAT_VIDEOS, R.drawable.msg_videocall, R.string.ZgramMediaVideos, R.string.ZgramCommandChatVideos),
                     command(CHAT_FILES, R.drawable.search_files_filled, R.string.SharedFilesTab2, R.string.ZgramCommandChatFiles),
                     command(CHAT_LINKS, R.drawable.msg_link, R.string.SharedLinksTab2, R.string.ZgramCommandChatLinks),
                     command(CHAT_VOICE, R.drawable.search_voice_filled, R.string.SharedVoiceTab2, R.string.ZgramCommandChatVoice),
+                    command(CHAT_MUSIC, R.drawable.msg_media, R.string.SharedMusicTab2, R.string.ZgramCommandChatMusic),
                     command(CHAT_ARCHIVE, R.drawable.msg_archive, R.string.ZgramLocalArchiveTitle, R.string.ZgramCommandChatArchive),
                     command(CHAT_MUTE, R.drawable.msg_mute, R.string.MuteNotifications, R.string.ZgramCommandChatMute)
             });
@@ -117,6 +142,11 @@ public class ZgramCommandPaletteActivity extends ZgramSearchableActivity {
     @Override
     protected void onClick(UItem item, View view, int position, float x, float y) {
         switch (item.id) {
+            case TELEGRAM_SEARCH:
+                DialogsActivity search = new DialogsActivity(null);
+                search.setSearchString("");
+                presentFragment(search);
+                break;
             case SAVED_MESSAGES:
                 presentFragment(ChatActivity.of(UserConfig.getInstance(currentAccount).getClientUserId()));
                 break;
@@ -130,6 +160,12 @@ public class ZgramCommandPaletteActivity extends ZgramSearchableActivity {
                 break;
             case THEME:
                 presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC));
+                break;
+            case WALLPAPER:
+                presentFragment(new WallpapersListActivity(WallpapersListActivity.TYPE_ALL));
+                break;
+            case TIME_ZONE:
+                presentFragment(new ZgramTimeZoneActivity());
                 break;
             case FOLDERS:
                 presentFragment(new FiltersSetupActivity());
@@ -153,7 +189,10 @@ public class ZgramCommandPaletteActivity extends ZgramSearchableActivity {
                 runInChat(source::openZgramChatAppearance);
                 break;
             case CHAT_PHOTOS:
-                runInChat(() -> source.openZgramMedia(SharedMediaLayout.TAB_PHOTOVIDEO));
+                runInChat(() -> source.openZgramMedia(SharedMediaLayout.TAB_PHOTOVIDEO, SharedMediaLayout.FILTER_PHOTOS_ONLY));
+                break;
+            case CHAT_VIDEOS:
+                runInChat(() -> source.openZgramMedia(SharedMediaLayout.TAB_PHOTOVIDEO, SharedMediaLayout.FILTER_VIDEOS_ONLY));
                 break;
             case CHAT_FILES:
                 runInChat(() -> source.openZgramMedia(SharedMediaLayout.TAB_FILES));
@@ -163,6 +202,9 @@ public class ZgramCommandPaletteActivity extends ZgramSearchableActivity {
                 break;
             case CHAT_VOICE:
                 runInChat(() -> source.openZgramMedia(SharedMediaLayout.TAB_VOICE));
+                break;
+            case CHAT_MUSIC:
+                runInChat(() -> source.openZgramMedia(SharedMediaLayout.TAB_AUDIO));
                 break;
             case CHAT_MUTE:
                 runInChat(source::openZgramMute);
@@ -176,11 +218,14 @@ public class ZgramCommandPaletteActivity extends ZgramSearchableActivity {
     }
 
     private void runInChat(Runnable action) {
-        if (source == null) {
-            return;
-        }
-        finishFragment();
-        AndroidUtilities.runOnUIThread(action, 120L);
+        if (source == null || getParentLayout() == null) return;
+        if (simpleActionBar != null) simpleActionBar.closeSearchField();
+        finishFragment(false);
+        AndroidUtilities.runOnUIThread(() -> {
+            if (source.getParentLayout() != null && source.getParentLayout().getLastFragment() == source) {
+                action.run();
+            }
+        });
     }
 
     private static Command command(int id, int icon, int title, int about) {
